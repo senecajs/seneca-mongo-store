@@ -88,6 +88,10 @@ npm test
 npm run services:down
 ```
 
+The tests run on the Node.js test runner (`node --test`) with
+`node:assert/strict`; `.nvmrc` selects Node.js 24. `npm test` fails
+below 85% line coverage. `npm run test-some --pattern='upsert'` runs the
+tests whose names match, and `npm run coverage` writes `test/lcov.info`.
 Set `SENECA_TEST_MONGO_HOST` / `SENECA_TEST_MONGO_PORT` to use another
 server. Details: [Run the tests locally](docs/how-to/run-the-tests-locally.md).
 The CI workflow is delivered as a patch in [.patches](.patches/README.md)

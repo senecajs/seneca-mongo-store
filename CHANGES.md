@@ -19,6 +19,11 @@ published; its changes are part of this version.
 * Tests use `@seneca/entity` 29 and `@seneca/store-test` 7, loaded by
   full name (B14), and were run against MongoDB 7.0. Removed the
   development dependencies `seneca-entity` and `seneca-store-test`.
+* Tests run on the Node.js test runner (`node --test`) with
+  `node:assert/strict`. `@hapi/lab` and `@hapi/code` are removed from
+  the development dependencies. The 148 tests are the same. `npm test`
+  keeps the 85% line coverage threshold. The repository has an `.nvmrc`
+  that selects Node.js 24.
 * README and docs: install `seneca@^4` and `@seneca/entity`, load
   plugins by full name, Node.js 24 (trap T18).
 * `CHANGES.md` is listed in `files`; `publishConfig.access` is `public`.

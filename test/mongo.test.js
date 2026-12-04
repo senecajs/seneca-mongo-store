@@ -5,7 +5,8 @@
 
 'use strict'
 
-const Assert = require('assert')
+const Assert = require('node:assert/strict')
+const NodeTest = require('node:test')
 
 const Seneca = require('seneca')
 
@@ -15,15 +16,10 @@ const Async = require('async')
 
 const Shared = require('@seneca/store-test')
 
-const Lab = require('@hapi/lab')
-const Code = require('@hapi/code')
-const expect = Code.expect
-
-const lab = (exports.lab = Lab.script())
-const { describe, before, beforeEach, after, afterEach } = lab
+const { describe, before, beforeEach, after, afterEach } = NodeTest
 
 const { make_it } = require('./support/helpers')
-const it = make_it(lab)
+const it = make_it(NodeTest)
 
 // Every Seneca instance opened by this file is closed after all tests,
 // so the MongoDB client connections are released and the process exits.
@@ -38,6 +34,13 @@ after(async function () {
   for (const seneca of opened) {
     await new Promise((resolve) => seneca.close(resolve))
   }
+})
+
+// The test at the top level comes first, as lab ran the tests of a script
+// before its describe blocks.
+it('extra test', function (done) {
+  const si = makeSenecaForTest()
+  extratest(si, done)
 })
 
 describe('shared tests', function () {
@@ -56,22 +59,22 @@ describe('shared tests', function () {
   Shared.basictest({
     seneca: si,
     senecaMerge: si_merge,
-    script: lab,
+    script: NodeTest,
   })
 
   Shared.limitstest({
     seneca: si,
-    script: lab,
+    script: NodeTest,
   })
 
   Shared.sorttest({
     seneca: si,
-    script: lab,
+    script: NodeTest,
   })
 
   Shared.upserttest({
     seneca: si,
-    script: lab,
+    script: NodeTest,
   })
 
   // NOTE: WARNING: The reason we need a unique index on the users.email
@@ -119,11 +122,6 @@ describe('shared tests', function () {
       })
     })
   }
-})
-
-it('extra test', function (done) {
-  const si = makeSenecaForTest()
-  extratest(si, done)
 })
 
 describe('#list$, when mongo_operator_shortcut:false', () => {
@@ -179,7 +177,7 @@ describe('#list$, when mongo_operator_shortcut:false', () => {
           return fin(err)
         }
 
-        expect(products.length).to.equal(2)
+        Assert.equal(products.length, 2)
 
         return fin()
       }
@@ -240,8 +238,8 @@ describe('#list$, when mongo_operator_shortcut:true', () => {
           return fin(err)
         }
 
-        expect(products.length).to.equal(1)
-        expect(products[0].name).to.equal('orange')
+        Assert.equal(products.length, 1)
+        Assert.equal(products[0].name, 'orange')
 
         return fin()
       }
@@ -303,7 +301,7 @@ describe('#list$, mongo_operator_shortcut:true, mixed query', () => {
           return fin(err)
         }
 
-        expect(products.length).to.equal(2)
+        Assert.equal(products.length, 2)
 
         return fin()
       }
@@ -360,8 +358,8 @@ describe('#list$, when the mongo_operator_shortcut option is missing', () => {
           return fin(err)
         }
 
-        expect(products.length).to.equal(1)
-        expect(products[0].name).to.equal('orange')
+        Assert.equal(products.length, 1)
+        Assert.equal(products[0].name, 'orange')
 
         return fin()
       }
@@ -393,11 +391,11 @@ describe('the save$ query includes the id$ field', () => {
             return fin(err)
           }
 
-          expect(users.length).to.equal(1)
+          Assert.equal(users.length, 1)
 
           const user = users[0]
 
-          expect(user.id).to.equal(new_id)
+          Assert.equal(user.id, new_id)
 
           return fin()
         })
@@ -414,7 +412,7 @@ describe('the save$ query includes the id$ field', () => {
           return fin(err)
         }
 
-        expect(user).to.contain({
+        Assert.partialDeepStrictEqual(user, {
           id: new_id,
           first_name: 'Frank',
           last_name: 'Sinatra',
@@ -455,11 +453,11 @@ describe('the mongo store plugin is passed the `generate_id` option', () => {
             return fin(err)
           }
 
-          expect(users.length).to.equal(1)
+          Assert.equal(users.length, 1)
 
           const user = users[0]
 
-          expect(user.id).to.equal(new_id)
+          Assert.equal(user.id, new_id)
 
           return fin()
         })
@@ -476,7 +474,7 @@ describe('the mongo store plugin is passed the `generate_id` option', () => {
           return fin(err)
         }
 
-        expect(user).to.contain({
+        Assert.partialDeepStrictEqual(user, {
           id: new_id,
           first_name: 'Frank',
           last_name: 'Sinatra',
@@ -520,11 +518,11 @@ describe('both the save$.id$ field is present and the plugin includes the `gener
             return fin(err)
           }
 
-          expect(users.length).to.equal(1)
+          Assert.equal(users.length, 1)
 
           const user = users[0]
 
-          expect(user.id).to.equal(new_id_via_save_query)
+          Assert.equal(user.id, new_id_via_save_query)
 
           return fin()
         })
@@ -541,7 +539,7 @@ describe('both the save$.id$ field is present and the plugin includes the `gener
           return fin(err)
         }
 
-        expect(user).to.contain({
+        Assert.partialDeepStrictEqual(user, {
           id: new_id_via_save_query,
           first_name: 'Frank',
           last_name: 'Sinatra',
@@ -632,14 +630,14 @@ describe('#save$, when the merge:false option is passed to the plugin', () => {
           return fin(err)
         }
 
-        expect(users.length).to.equal(2)
+        Assert.equal(users.length, 2)
 
-        expect(users[0]).to.contain({
+        Assert.partialDeepStrictEqual(users[0], {
           first_name: 'Frank',
           last_name: 'Sinatra',
         })
 
-        expect(users[1]).to.contain({
+        Assert.partialDeepStrictEqual(users[1], {
           id: target_user_id,
           first_name: 'ELVIS',
           last_name: 'Presley',
@@ -726,14 +724,14 @@ describe('#save$, when without the merge option', () => {
           return fin(err)
         }
 
-        expect(users.length).to.equal(2)
+        Assert.equal(users.length, 2)
 
-        expect(users[0]).to.contain({
+        Assert.partialDeepStrictEqual(users[0], {
           first_name: 'Frank',
           last_name: 'Sinatra',
         })
 
-        expect(users[1]).to.contain({
+        Assert.partialDeepStrictEqual(users[1], {
           id: target_user_id,
           first_name: 'ELVIS',
           last_name: 'Presley',
@@ -820,15 +818,15 @@ describe('upsert, generate_id option, matching entity exists', () => {
             return fin(err)
           }
 
-          expect(users.length).to.equal(1)
+          Assert.equal(users.length, 1)
 
-          expect(users[0]).to.contain({
+          Assert.partialDeepStrictEqual(users[0], {
             first_name: 'Elvis',
             last_name: 'PRESLEY',
             age: 25,
           })
 
-          expect(users[0].id).not.to.equal(new_id)
+          Assert.notEqual(users[0].id, new_id)
 
           return fin()
         })
@@ -868,11 +866,11 @@ describe("upsert, generate_id option, matching entity doesn't exist", () => {
             return fin(err)
           }
 
-          expect(users.length).to.equal(1)
+          Assert.equal(users.length, 1)
 
           const user = users[0]
 
-          expect(user.id).to.equal(new_id)
+          Assert.equal(user.id, new_id)
 
           return fin()
         })
@@ -929,19 +927,19 @@ describe('upsert, matches many entities on 1 upsert$ field', () => {
             return fin(err)
           }
 
-          expect(products.length).to.equal(3)
+          Assert.equal(products.length, 3)
 
-          expect(products[0]).to.contain({
+          Assert.partialDeepStrictEqual(products[0], {
             label: 'a toothbrush',
             price: '4.95',
           })
 
-          expect(products[1]).to.contain({
+          Assert.partialDeepStrictEqual(products[1], {
             label: 'a toothbrush',
             price: '3.70',
           })
 
-          expect(products[2]).to.contain({
+          Assert.partialDeepStrictEqual(products[2], {
             label: 'bbs tires',
             price: '4.10',
           })
@@ -1017,21 +1015,21 @@ describe('upsert, matches many entities on 2 upsert$ fields', () => {
             return fin(err)
           }
 
-          expect(products.length).to.equal(3)
+          Assert.equal(products.length, 3)
 
-          expect(products[0]).to.contain({
+          Assert.partialDeepStrictEqual(products[0], {
             label: 'a toothbrush',
             price: '3.95',
             coolness_factor: 4,
           })
 
-          expect(products[1]).to.contain({
+          Assert.partialDeepStrictEqual(products[1], {
             label: 'a toothbrush',
             price: '3.70',
             coolness_factor: 3,
           })
 
-          expect(products[2]).to.contain({
+          Assert.partialDeepStrictEqual(products[2], {
             label: 'bbs tires',
             price: '4.10',
             coolness_factor: 7,
@@ -1241,21 +1239,21 @@ function extratest(si, done) {
         si.make('zed', { p1: 'a', p2: 40 }).save$()
         si.ready(function () {
           si.make('zed').list$(function (err, list) {
-            expect(list.length).equal(4)
+            Assert.equal(list.length, 4)
 
             si.make('zed').list$({ p1: 'a' }, function (err, list) {
               //console.log(list)
-              expect(list.length).equal(2)
+              Assert.equal(list.length, 2)
 
               // OR on list values ($in operator)
               si.make('zed').list$({ p1: ['a', 'b'] }, function (err, list) {
                 //console.log(list)
-                expect(list.length).equal(3)
+                Assert.equal(list.length, 3)
 
                 const ids = list.map((ent) => ent.id)
                 si.make('zed').list$({ id: ids }, function (err, list) {
                   //console.log(list)
-                  expect(list.length).equal(3)
+                  Assert.equal(list.length, 3)
 
                   cb()
                 })
@@ -1294,15 +1292,15 @@ describe('mongo regular connection test', function () {
     foo.p2 = 'v2'
 
     foo.save$(function (err, foo1) {
-      expect(err).to.not.exist()
-      expect(foo1.id).to.exist()
+      Assert.ifError(err)
+      Assert.ok(foo1.id != null)
 
       foo1.load$(foo1.id, function (err, foo2) {
-        expect(err).to.not.exist()
-        expect(foo2).to.exist()
-        expect(foo2.id).to.equal(foo1.id)
-        expect(foo2.p1).to.equal('v1')
-        expect(foo2.p2).to.equal('v2')
+        Assert.ifError(err)
+        Assert.ok(foo2 != null)
+        Assert.equal(foo2.id, foo1.id)
+        Assert.equal(foo2.p1, 'v1')
+        Assert.equal(foo2.p2, 'v2')
 
         done()
       })

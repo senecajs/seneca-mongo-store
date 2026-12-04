@@ -1,14 +1,12 @@
+const Assert = require('node:assert/strict')
+const NodeTest = require('node:test')
+
 const Seneca = require('seneca')
 
-const Lab = require('@hapi/lab')
-const Code = require('@hapi/code')
-const expect = Code.expect
-
-const lab = (exports.lab = Lab.script())
-const { describe, before, beforeEach, after, afterEach } = lab
+const { describe, before, beforeEach, after, afterEach } = NodeTest
 
 const { make_it } = require('../support/helpers')
-const it = make_it(lab)
+const it = make_it(NodeTest)
 
 const MongoStore = require('../../')
 
@@ -30,7 +28,7 @@ describe('fixquery', () => {
 
     const result = fixquery(q, si, {})
 
-    expect(result).to.equal({
+    Assert.deepEqual(result, {
       '$or': [{ name: 'cherry' }, { price: 200 }]
     })
 
@@ -40,7 +38,7 @@ describe('fixquery', () => {
   it('handles ids', (done) => {
     const result = fixquery('myPreciousId', si, {})
 
-    expect(result).to.equal({ _id: 'myPreciousId' })
+    Assert.deepEqual(result, { _id: 'myPreciousId' })
 
     return done()
   })
@@ -48,7 +46,7 @@ describe('fixquery', () => {
   it('handles multiple ids', (done) => {
     const result = fixquery(['id0', 'id1', 'id2'], si, {})
 
-    expect(result).to.equal({
+    Assert.deepEqual(result, {
       _id: { '$in': ['id0', 'id1', 'id2'] }
     })
 
@@ -59,7 +57,7 @@ describe('fixquery', () => {
     const q = { id: 'myPreciousId' }
     const result = fixquery(q, si, {})
 
-    expect(result).to.equal({ _id: 'myPreciousId' })
+    Assert.deepEqual(result, { _id: 'myPreciousId' })
 
     return done()
   })
@@ -70,7 +68,7 @@ describe('fixquery', () => {
     const q = { id: 'myPreciousId', foo: 37 }
     const result = fixquery(q, si, {})
 
-    expect(result).to.equal({ _id: 'myPreciousId' })
+    Assert.deepEqual(result, { _id: 'myPreciousId' })
 
     return done()
   })
@@ -79,7 +77,7 @@ describe('fixquery', () => {
     const q = { id: ['id0', 'id1', 'id2'] }
     const result = fixquery(q, si, {})
 
-    expect(result).to.equal({
+    Assert.deepEqual(result, {
       _id: { $in: ['id0', 'id1', 'id2'] }
     })
 
@@ -90,7 +88,7 @@ describe('fixquery', () => {
     const q = { score: 123, fruits: ['blackberry', 'oranges'] }
     const result = fixquery(q, si, {})
 
-    expect(result).to.equal({
+    Assert.deepEqual(result, {
       score: 123,
       fruits: { $in: ['blackberry', 'oranges'] }
     })
@@ -102,7 +100,7 @@ describe('fixquery', () => {
     const q = { foo$: 'foo', bar: 37 }
     const result = fixquery(q, si, {})
 
-    expect(result).to.equal({ bar: 37 })
+    Assert.deepEqual(result, { bar: 37 })
 
     return done()
   })
@@ -118,7 +116,7 @@ describe('fixquery', () => {
 
       const result = fixquery(q, si, {})
 
-      expect(result).to.equal({
+      Assert.deepEqual(result, {
         foo: 'abc',
         $or: [{ name: 'cherry' }, { price: 200 }]
       })
@@ -137,7 +135,7 @@ describe('fixquery', () => {
 
     const result = fixquery(q, si, { mongo_operator_shortcut: false })
 
-    expect(result).to.equal({
+    Assert.deepEqual(result, {
       foo: 'abc'
     })
 
@@ -179,7 +177,7 @@ describe('fixquery', () => {
       return log_msg.includes('Passing MongoDB operators directly')
     })
 
-    expect(deprecation_warning).to.exist()
+    Assert.ok(deprecation_warning != null)
 
 
     return done()
@@ -199,7 +197,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal({})
+    Assert.deepEqual(result, {})
 
     return done()
   })
@@ -211,7 +209,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal('foobarbaz')
+    Assert.equal(result, 'foobarbaz')
 
     return done()
   })
@@ -223,7 +221,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal({ sort: [['email', 'ascending']] })
+    Assert.deepEqual(result, { sort: [['email', 'ascending']] })
 
     return done()
   })
@@ -235,7 +233,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal({ sort: [['email', 'descending']] })
+    Assert.deepEqual(result, { sort: [['email', 'descending']] })
 
     return done()
   })
@@ -249,7 +247,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal({ sort: [['email', 'ascending']] })
+    Assert.deepEqual(result, { sort: [['email', 'ascending']] })
 
     return done()
   })
@@ -258,7 +256,7 @@ describe('metaquery', () => {
     const q = { limit$: 5 } 
     const result = metaquery(q)
 
-    expect(result).to.equal({ limit: 5 })
+    Assert.deepEqual(result, { limit: 5 })
 
     return done()
   })
@@ -268,7 +266,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal({ limit: 0 })
+    Assert.deepEqual(result, { limit: 0 })
 
     return done()
   })
@@ -277,7 +275,7 @@ describe('metaquery', () => {
     const q = { skip$: 5 } 
     const result = metaquery(q)
 
-    expect(result).to.equal({ skip: 5 })
+    Assert.deepEqual(result, { skip: 5 })
 
     return done()
   })
@@ -286,7 +284,7 @@ describe('metaquery', () => {
     const q = { skip$: -5 }
     const result = metaquery(q)
 
-    expect(result).to.equal({ skip: 0 })
+    Assert.deepEqual(result, { skip: 0 })
 
     return done()
   })
@@ -295,7 +293,7 @@ describe('metaquery', () => {
     const q = { fields$: ['email', 'score'] }
     const result = metaquery(q)
 
-    expect(result).to.equal({ fields: ['email', 'score'] })
+    Assert.deepEqual(result, { fields: ['email', 'score'] })
 
     return done()
   })
@@ -310,7 +308,7 @@ describe('metaquery', () => {
 
     const result = metaquery(q)
 
-    expect(result).to.equal({
+    Assert.deepEqual(result, {
       sort: [['email', 'ascending']],
       limit: 10,
       skip: 1,
@@ -326,7 +324,7 @@ describe('makeid', () => {
     const fake_id = '_'.repeat(24)
     const result = makeid(fake_id)
 
-    expect(result).to.equal(fake_id)
+    Assert.equal(result, fake_id)
 
     return done()
   })
@@ -339,7 +337,7 @@ describe('makeent', () => {
     const ent = si.make('products')
     const result = makeent(null, ent, si)
 
-    expect(result).to.equal(null)
+    Assert.equal(result, null)
 
     return done()
   })
@@ -349,7 +347,7 @@ describe('makeent', () => {
     const result = makeent({ _id: 'myPreciousId' }, ent, si)
 
     const expected_result = ent.make$({ id: 'myPreciousId' })
-    expect(result).to.equal(expected_result)
+    Assert.deepEqual(result, expected_result)
 
     return done()
   })
@@ -364,7 +362,7 @@ describe('idstr', () => {
   it('converts the arg to string', (done) => {
     const result = idstr(123)
 
-    expect(result).to.equal('123')
+    Assert.equal(result, '123')
 
     return done()
   })
@@ -378,7 +376,7 @@ describe('idstr', () => {
 
     const result = idstr(hexable)
 
-    expect(result).to.equal('lolwat')
+    Assert.equal(result, 'lolwat')
 
     return done()
   })
@@ -389,7 +387,7 @@ describe('should_strip_mongo_qualifiers', () => {
     const plugin_opts = { mongo_operator_shortcut: false }
     const result = should_strip_mongo_qualifiers(plugin_opts)
 
-    expect(result).to.equal(true)
+    Assert.equal(result, true)
 
     return done()
   })
@@ -398,7 +396,7 @@ describe('should_strip_mongo_qualifiers', () => {
     const plugin_opts = { mongo_operator_shortcut: true }
     const result = should_strip_mongo_qualifiers(plugin_opts)
 
-    expect(result).to.equal(false)
+    Assert.equal(result, false)
 
     return done()
   })
@@ -407,7 +405,7 @@ describe('should_strip_mongo_qualifiers', () => {
     const plugin_opts = { some_other_option: false }
     const result = should_strip_mongo_qualifiers(plugin_opts)
 
-    expect(result).to.equal(false)
+    Assert.equal(result, false)
 
     return done()
   })
@@ -427,9 +425,9 @@ describe('attempt_upsert', () => {
     
     const fake_coll = {
       findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
-        expect(filter_by_arg).to.equal(filter_by)
-        expect(replacement_arg).to.equal(replacement)
-        expect(opts_arg).to.equal({ upsert: true, returnOriginal: false })
+        Assert.deepEqual(filter_by_arg, filter_by)
+        Assert.deepEqual(replacement_arg, replacement)
+        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
 
         num_calls++
 
@@ -442,8 +440,8 @@ describe('attempt_upsert', () => {
         return done(err)
       }
 
-      expect(num_calls).to.equal(1)
-      expect(update).to.equal(fake_update)
+      Assert.equal(num_calls, 1)
+      Assert.deepEqual(update, fake_update)
 
       return done()
     })
@@ -460,9 +458,9 @@ describe('attempt_upsert', () => {
           return cb(fake_duplicate_error)
         }
 
-        expect(filter_by_arg).to.equal(filter_by)
-        expect(replacement_arg).to.equal(replacement)
-        expect(opts_arg).to.equal({ upsert: true, returnOriginal: false })
+        Assert.deepEqual(filter_by_arg, filter_by)
+        Assert.deepEqual(replacement_arg, replacement)
+        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
 
         return cb(null, fake_update)
       }
@@ -473,8 +471,8 @@ describe('attempt_upsert', () => {
         return done(err)
       }
 
-      expect(num_calls).to.equal(2)
-      expect(update).to.equal(fake_update)
+      Assert.equal(num_calls, 2)
+      Assert.deepEqual(update, fake_update)
 
       return done()
     })
@@ -485,9 +483,9 @@ describe('attempt_upsert', () => {
     
     const fake_coll = {
       findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
-        expect(filter_by_arg).to.equal(filter_by)
-        expect(replacement_arg).to.equal(replacement)
-        expect(opts_arg).to.equal({ upsert: true, returnOriginal: false })
+        Assert.deepEqual(filter_by_arg, filter_by)
+        Assert.deepEqual(replacement_arg, replacement)
+        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
 
         num_calls++
 
@@ -496,8 +494,8 @@ describe('attempt_upsert', () => {
     }
 
     attempt_upsert(fake_coll, filter_by, replacement, (err, update) => {
-      expect(err).to.equal(fake_duplicate_error)
-      expect(num_calls).to.equal(3)
+      Assert.deepEqual(err, fake_duplicate_error)
+      Assert.equal(num_calls, 3)
 
       return done()
     })
@@ -510,9 +508,9 @@ describe('attempt_upsert', () => {
     
     const fake_coll = {
       findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
-        expect(filter_by_arg).to.equal(filter_by)
-        expect(replacement_arg).to.equal(replacement)
-        expect(opts_arg).to.equal({ upsert: true, returnOriginal: false })
+        Assert.deepEqual(filter_by_arg, filter_by)
+        Assert.deepEqual(replacement_arg, replacement)
+        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
 
         num_calls++
 
@@ -521,8 +519,8 @@ describe('attempt_upsert', () => {
     }
 
     attempt_upsert(fake_coll, filter_by, replacement, (err, update) => {
-      expect(err).to.equal(fake_error)
-      expect(num_calls).to.equal(1)
+      Assert.deepEqual(err, fake_error)
+      Assert.equal(num_calls, 1)
 
       return done()
     })

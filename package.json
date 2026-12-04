@@ -4,10 +4,10 @@
   "description": "Seneca data store plugin for MongoDB",
   "main": "mongo-store.js",
   "scripts": {
-    "test": "lab -v -P test -t 85 -I globalThis -r console -o stdout -r html -o test/coverage.html",
-    "test-some": "lab -v -P test -I globalThis -r console -g ",
+    "test": "node --test --test-concurrency=1 --test-timeout=11111 --experimental-test-coverage --test-coverage-include=mongo-store.js --test-coverage-include=\"lib/*.js\" --test-coverage-lines=85 \"test/**/*.test.js\"",
+    "test-some": "node --test --test-concurrency=1 --test-timeout=11111 --test-name-pattern=\"$npm_config_pattern\" \"test/**/*.test.js\"",
     "prettier": "prettier --write --no-semi --single-quote *.js test/*.js",
-    "coverage": "lab -v -P test -t 85 -r html -o test/coverage.html",
+    "coverage": "node --test --test-concurrency=1 --test-timeout=11111 --experimental-test-coverage --test-coverage-include=mongo-store.js --test-coverage-include=\"lib/*.js\" --test-coverage-lines=85 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=test/lcov.info \"test/**/*.test.js\"",
     "annotate": "docco mongo-store.js -o docs/annotated",
     "reset": "npm run clean && npm i && npm test",
     "clean": "rm -rf node_modules package-lock.json yarn.lock",
@@ -55,8 +55,6 @@
     "mongodb": "^3.7.3"
   },
   "devDependencies": {
-    "@hapi/code": "^9.0.3",
-    "@hapi/lab": "^26.0.0",
     "@seneca/entity": "^29.0.0",
     "@seneca/store-test": "^7.0.0",
     "async": "3.2.4",

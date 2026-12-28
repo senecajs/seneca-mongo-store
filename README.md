@@ -100,7 +100,7 @@ The CI workflow is delivered as a patch in [.patches](.patches/README.md)
 ## Background
 
 This plugin uses the [MongoDB Node.js driver][node-mongodb-native]
-(`mongodb` 3.7) and has been part of Seneca since 2010.
+(`mongodb` 8) and has been part of Seneca since 2010.
 
 | Plugin | Seneca | Entity plugin | Node | MongoDB tested |
 | ------ | ------ | ------------- | ---- | -------------- |

@@ -6,6 +6,7 @@
 'use strict'
 
 const Assert = require('node:assert/strict')
+const { spawnSync } = require('node:child_process')
 const NodeTest = require('node:test')
 
 const Seneca = require('seneca')
@@ -94,13 +95,8 @@ describe('shared tests', function () {
 
         return db
           .collection('users')
-          .createIndex({ email: 1 }, { unique: true }, (err) => {
-            if (err) {
-              return reject(err)
-            }
-
-            return resolve()
-          })
+          .createIndex({ email: 1 }, { unique: true })
+          .then(resolve, reject)
       })
     })
   }
@@ -112,13 +108,10 @@ describe('shared tests', function () {
           return reject(err)
         }
 
-        return db.collection('users').dropIndex({ email: 1 }, (err) => {
-          if (err) {
-            return reject(err)
-          }
-
-          return resolve()
-        })
+        return db
+          .collection('users')
+          .dropIndex({ email: 1 })
+          .then(resolve, reject)
       })
     })
   }
@@ -1080,20 +1073,14 @@ function extratest(si, done) {
         foo.native$(function (err, db) {
           if (err) return cb(err)
 
-          db.collection('foo', function (err, coll) {
-            if (err) return cb(err)
-
-            coll.find({}, {}, function (err, cursor) {
-              if (err) return cb(err)
-
-              cursor.each(function (err, entry) {
-                if (err) return cb(err)
-                if (!entry) {
-                  cb()
-                }
-              })
+          db.collection('foo')
+            .find({}, {})
+            .toArray()
+            .then((list) => {
+              Assert.ok(Array.isArray(list))
+              cb()
             })
-          })
+            .catch(cb)
         })
       },
 
@@ -1269,6 +1256,31 @@ function extratest(si, done) {
     }
   )
 }
+
+describe('failed connection', function () {
+  // Nothing listens on port 1.
+  const script = `
+    require('seneca')()
+      .use('@seneca/entity')
+      .use(require(${JSON.stringify(require.resolve('..'))}), {
+        uri: 'mongodb://joe:secret-pw@127.0.0.1:1/?serverSelectionTimeoutMS=100',
+        db: 'senecatest',
+      })`
+
+  it('ends the process with the reason', function (done) {
+    const run = spawnSync(process.execPath, ['-e', script], {
+      cwd: __dirname,
+      encoding: 'utf8',
+      timeout: 9999,
+    })
+    const output = run.stdout + run.stderr
+
+    Assert.equal(run.status, 1)
+    Assert.match(output, /connect ECONNREFUSED 127\.0\.0\.1:1/)
+    Assert.ok(!output.includes('secret-pw'))
+    done()
+  })
+})
 
 const si2 = track(Seneca())
 

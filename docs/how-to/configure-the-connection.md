@@ -69,4 +69,4 @@ seneca
 
 Driver connection options (pool size, TLS, timeouts) can be given as URI
 query parameters, for example `?maxPoolSize=20&tls=true`. The plugin itself
-always passes `{ useUnifiedTopology: true }` and nothing else.
+passes no driver options.

@@ -41,7 +41,8 @@ Pattern `sys:entity,cmd:remove`.
 
 ## native
 
-Pattern `sys:entity,cmd:native`. Reply: the driver `Db` object.
+Pattern `sys:entity,cmd:native`. Reply: the driver `Db` object. Its
+methods return promises.
 
 ## close
 
@@ -60,14 +61,14 @@ plugin loads; it connects to MongoDB. Not called by applications.
 | `id` | Match `_id`; an array becomes `$in`. Other fields are then ignored. |
 | field with array value | Becomes `{ $in: [...] }`. |
 | `sort$` | `{ field: 1 \| -1 }`, first field only. |
-| `limit$`, `skip$` | Non negative numbers; negative values become `0`. |
-| `fields$` | Passed to the driver as the `fields` option (projection). |
-| `native$` | Object: the filter. Array: `[filter, options]`. Other directives are ignored. |
+| `limit$`, `skip$` | Non negative numbers, also as text (`'10'`); other values become `0`. |
+| `fields$` | Passed to the driver as the `projection` option: `{ name: 1 }`, or a list of the fields to include. |
+| `native$` | Object: the filter. Array: `[filter, options]`, with the options of the driver's `find`. Other directives are ignored. |
 | other keys ending in `$` | Ignored. |
 
 ## Errors
 
 The plugin defines no error codes. Driver errors are replied as they are
 (for example a duplicate key error with `code: 11000`), after being logged
-with `seneca.log.error`. A failed connection in the init action calls
-`seneca.die('connect', ...)`, which is fatal.
+with `seneca.log.error`. A connection that fails when the plugin
+loads is fatal: Seneca reports `plugin_init` with the driver's message.

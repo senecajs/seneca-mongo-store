@@ -293,7 +293,7 @@ describe('metaquery', () => {
     const q = { fields$: ['email', 'score'] }
     const result = metaquery(q)
 
-    Assert.deepEqual(result, { fields: ['email', 'score'] })
+    Assert.deepEqual(result, { projection: { email: 1, score: 1 } })
 
     return done()
   })
@@ -312,8 +312,40 @@ describe('metaquery', () => {
       sort: [['email', 'ascending']],
       limit: 10,
       skip: 1,
-      fields: ['email']
+      projection: { email: 1 }
     })
+
+    return done()
+  })
+
+  it('reads limit$ and skip$ given as text', (done) => {
+    Assert.deepEqual(metaquery({ limit$: '5', skip$: '2' }), { limit: 5, skip: 2 })
+    Assert.deepEqual(metaquery({ limit$: 'x', skip$: 'x' }), { limit: 0, skip: 0 })
+
+    return done()
+  })
+
+  it('handles fields$ given as an object or an empty list', (done) => {
+    Assert.deepEqual(metaquery({ fields$: { a: 0 } }), { projection: { a: 0 } })
+    Assert.deepEqual(metaquery({ fields$: [] }), { projection: { _id: 1 } })
+
+    return done()
+  })
+
+  it('handles the options of a native$ query', (done) => {
+    const options = { sort: 'a', fields: ['a'] }
+
+    Assert.deepEqual(metaquery({ native$: [{}, options] }), {
+      sort: 'a',
+      projection: { a: 1 }
+    })
+    Assert.deepEqual(options, { sort: 'a', fields: ['a'] })
+    Assert.deepEqual(
+      metaquery({ native$: [{}, { projection: { b: 1 }, fields: ['a'] }] }),
+      { projection: { b: 1 } }
+    )
+    Assert.equal(metaquery({ native$: [{}] }), undefined)
+    Assert.deepEqual(metaquery({ native$: {} }), {})
 
     return done()
   })
@@ -414,116 +446,72 @@ describe('should_strip_mongo_qualifiers', () => {
 describe('attempt_upsert', () => {
   const filter_by = { email: 'jimi.hendrix@example.com' }
   const replacement = { email: 'jimi.hendrix@experience.com' }
-  const fake_update = { fake$: 'update' }
+  const fake_doc = { fake$: 'doc' }
 
   const fake_duplicate_error = new Error()
   fake_duplicate_error.code = 11000
   fake_duplicate_error.codeName = 'DuplicateKey'
 
-  it('returns the result when the first attempt is successful', (done) => {
-    let num_calls = 0
-    
+  // Replies with the results in turn. An error is thrown.
+  function make_fake_coll(...results) {
     const fake_coll = {
-      findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
+      num_calls: 0,
+
+      async findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg) {
         Assert.deepEqual(filter_by_arg, filter_by)
         Assert.deepEqual(replacement_arg, replacement)
-        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
+        Assert.deepEqual(opts_arg, { upsert: true, returnDocument: 'after' })
 
-        num_calls++
+        const result = results[fake_coll.num_calls++]
 
-        return cb(null, fake_update)
-      }
-    }
-
-    attempt_upsert(fake_coll, filter_by, replacement, (err, update) => {
-      if (err) {
-        return done(err)
-      }
-
-      Assert.equal(num_calls, 1)
-      Assert.deepEqual(update, fake_update)
-
-      return done()
-    })
-  })
-
-  it('tries again on MongoDB duplicate errors', (done) => {
-    let num_calls = 0
-    
-    const fake_coll = {
-      findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
-        num_calls++
-
-        if (1 === num_calls) {
-          return cb(fake_duplicate_error)
+        if (result instanceof Error) {
+          throw result
         }
 
-        Assert.deepEqual(filter_by_arg, filter_by)
-        Assert.deepEqual(replacement_arg, replacement)
-        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
-
-        return cb(null, fake_update)
+        return result
       }
     }
 
-    attempt_upsert(fake_coll, filter_by, replacement, (err, update) => {
-      if (err) {
-        return done(err)
-      }
+    return fake_coll
+  }
 
-      Assert.equal(num_calls, 2)
-      Assert.deepEqual(update, fake_update)
+  NodeTest.it('returns the document when the first attempt is successful', async () => {
+    const fake_coll = make_fake_coll(fake_doc)
+    const doc = await attempt_upsert(fake_coll, filter_by, replacement)
 
-      return done()
-    })
+    Assert.equal(doc, fake_doc)
+    Assert.equal(fake_coll.num_calls, 1)
   })
 
-  it('tries again no more than 3 times', (done) => {
-    let num_calls = 0
-    
-    const fake_coll = {
-      findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
-        Assert.deepEqual(filter_by_arg, filter_by)
-        Assert.deepEqual(replacement_arg, replacement)
-        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
+  NodeTest.it('tries again on MongoDB duplicate errors', async () => {
+    const fake_coll = make_fake_coll(fake_duplicate_error, fake_doc)
+    const doc = await attempt_upsert(fake_coll, filter_by, replacement)
 
-        num_calls++
-
-        return cb(fake_duplicate_error)
-      }
-    }
-
-    attempt_upsert(fake_coll, filter_by, replacement, (err, update) => {
-      Assert.deepEqual(err, fake_duplicate_error)
-      Assert.equal(num_calls, 3)
-
-      return done()
-    })
+    Assert.equal(doc, fake_doc)
+    Assert.equal(fake_coll.num_calls, 2)
   })
 
-  it('does not try again on other errors', (done) => {
-    let num_calls = 0
+  NodeTest.it('tries again no more than 3 times', async () => {
+    const fake_coll = make_fake_coll(
+      ...Array(4).fill(fake_duplicate_error)
+    )
 
+    await Assert.rejects(
+      attempt_upsert(fake_coll, filter_by, replacement),
+      (err) => err === fake_duplicate_error
+    )
+    Assert.equal(fake_coll.num_calls, 3)
+  })
+
+  NodeTest.it('does not try again on other errors', async () => {
     const fake_error = new Error('some kind of error')
-    
-    const fake_coll = {
-      findOneAndUpdate(filter_by_arg, replacement_arg, opts_arg, cb) {
-        Assert.deepEqual(filter_by_arg, filter_by)
-        Assert.deepEqual(replacement_arg, replacement)
-        Assert.deepEqual(opts_arg, { upsert: true, returnOriginal: false })
+    const fake_coll = make_fake_coll(fake_error, fake_doc)
 
-        num_calls++
-
-        return cb(fake_error)
-      }
-    }
-
-    attempt_upsert(fake_coll, filter_by, replacement, (err, update) => {
-      Assert.deepEqual(err, fake_error)
-      Assert.equal(num_calls, 1)
-
-      return done()
-    })
+    await Assert.rejects(
+      attempt_upsert(fake_coll, filter_by, replacement),
+      (err) => err === fake_error
+    )
+    Assert.equal(fake_coll.num_calls, 1)
   })
 })
 

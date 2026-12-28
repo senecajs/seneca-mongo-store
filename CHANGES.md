@@ -16,12 +16,26 @@ published; its changes are part of this version.
   fallback for Seneca 3 is removed. Without the entity plugin the store
   now stops at load with a message that says to load `@seneca/entity`
   first, instead of `store_init is not a function`.
+* Breaking: the store uses the `mongodb` driver 8 (it was 3.7, which is no
+  longer maintained and has security advisories). It needs a MongoDB
+  server of version 4.4 or later. Entity calls, options and queries work as
+  before. Code that uses the driver itself, through `native$` or
+  `seneca.export('mongo-store').mongo()`, has to use promises: the driver
+  takes no callbacks. The driver refuses a connection URI with an option
+  that it does not know, such as `useUnifiedTopology`.
+* `limit$` and `skip$` can be numbers as text, such as `'10'`. MongoDB
+  refused them. A `BigInt` value can be saved, and loads as a number.
+* When the store cannot connect, the fatal error has the reason, such as
+  `connect ECONNREFUSED`, and the process ends. The error was only
+  `connect`, and the process kept running.
+* An error in `native$` is replied once. It was replied twice.
 * Tests use `@seneca/entity` 29 and `@seneca/store-test` 7, loaded by
   full name (B14), and were run against MongoDB 7.0. Removed the
   development dependencies `seneca-entity` and `seneca-store-test`.
 * Tests run on the Node.js test runner (`node --test`) with
   `node:assert/strict`. `@hapi/lab` and `@hapi/code` are removed from
-  the development dependencies. The 148 tests are the same. `npm test`
+  the development dependencies. The 148 tests are the same, with four new
+  ones for the driver change. `npm test`
   keeps the 85% line coverage threshold. The repository has an `.nvmrc`
   that selects Node.js 24.
 * README and docs: install `seneca@^4` and `@seneca/entity`, load

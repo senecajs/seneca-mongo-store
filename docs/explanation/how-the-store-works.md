@@ -40,6 +40,6 @@ from `use()` and `options.plugin`.
 
 ## Limits
 
-The plugin uses the `mongodb` 3.7 driver, which logs deprecation warnings
-(for example for `returnOriginal` and `fields`) but works with MongoDB 7.0 and 9.0.
+The plugin uses the `mongodb` 8 driver, which needs a MongoDB server of
+version 4.4 or later. It is tested with MongoDB 7.0 and 9.0.
 `sort$` uses only its first field.

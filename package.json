@@ -52,7 +52,7 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "mongodb": "^3.7.3"
+    "mongodb": "^8.0.0"
   },
   "devDependencies": {
     "@seneca/entity": "^29.0.0",

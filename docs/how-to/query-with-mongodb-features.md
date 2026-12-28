@@ -16,7 +16,7 @@ const page = await seneca.entity('fruit').list$({
   sort$: { price: -1 }, // descending; 1 is ascending; only the first field is used
   skip$: 10,
   limit$: 5,
-  fields$: { name: 1 }, // passed to the driver as the fields option
+  fields$: { name: 1 }, // passed to the driver as the projection option
 })
 ```
 
@@ -36,7 +36,7 @@ from queries instead.
 ## 4. Send a native query
 
 `native$` replaces the whole query. An object is the MongoDB filter; an array
-is `[filter, options]`, where `options` goes to `find`/`findOne` unchanged
+is `[filter, options]`, where `options` goes to the driver's `find`/`findOne`
 and the `sort$`, `limit$`, `skip$` and `fields$` directives are ignored:
 
 ```js
@@ -47,11 +47,12 @@ await seneca.entity('fruit').list$({
 
 ## 5. Use the driver directly
 
-`native$` on an entity replies with the driver `Db` object:
+`native$` on an entity replies with the driver `Db` object. The methods of
+the driver return promises; they take no callback.
 
 ```js
-seneca.entity('fruit').native$(function (err, db) {
-  db.collection('fruit').createIndex({ name: 1 }, function () {})
+seneca.entity('fruit').native$(async function (err, db) {
+  await db.collection('fruit').createIndex({ name: 1 })
 })
 ```
 

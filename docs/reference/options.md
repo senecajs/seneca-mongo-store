@@ -20,8 +20,9 @@ behaviour when an option is absent. Source: `mongo-store.js` and
 
 ## uri
 
-Passed unchanged to the driver, with `{ useUnifiedTopology: true }`. Use it
-for credentials, replica sets and driver options as query parameters.
+Passed unchanged to the driver. Use it for credentials, replica sets and
+driver options as query parameters. The driver refuses a URI with an option
+that it does not know, such as `useUnifiedTopology` of older drivers.
 
 ## host, server
 
